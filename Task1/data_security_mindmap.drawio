@@ -1,0 +1,82 @@
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0" version="22.1.0" type="device">
+  <diagram name="PropDevelopment - data classification" id="propdev-data-map">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1300" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Центральный узел -->
+        <mxCell id="root_node" value="&lt;b&gt;Данные PropDevelopment&lt;/b&gt;&lt;br&gt;классификация для аудита ИБ" style="ellipse;whiteSpace=wrap;html=1;fillColor=#0b5394;fontColor=#ffffff;strokeColor=#073763;fontSize=14;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="750" y="560" width="220" height="110" as="geometry"/>
+        </mxCell>
+
+        <!-- L0 Публичные -->
+        <mxCell id="l0_node" value="&lt;b&gt;L0 · Публичные&lt;/b&gt;&lt;br&gt;витрина, маркетинг" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#6aa84f;fontColor=#ffffff;strokeColor=#38761d;fontSize=12;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="120" y="160" width="200" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="l0_edge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#38761d;" edge="1" parent="1" source="root_node" target="l0_node">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="l0_items" value="• карточки ЖК и квартир&lt;br&gt;• публичные цены и планировки&lt;br&gt;• адреса и контакты офисов&lt;br&gt;• промо-материалы и лендинги" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d9ead3;strokeColor=#6aa84f;fontSize=11;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="40" y="240" width="200" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="l0_risks" value="&lt;b&gt;Риски&lt;/b&gt;&lt;br&gt;• Искажение → &lt;font color=&quot;#cc6600&quot;&gt;&lt;b&gt;ЗНАЧ&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;претензии по 152-ФЗ нет, но&lt;br&gt;&amp;nbsp;&amp;nbsp;потребительские иски&lt;br&gt;• Потеря актуальности → &lt;font color=&quot;#38761d&quot;&gt;&lt;b&gt;НЕЗН&lt;/b&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d9ead3;strokeColor=#6aa84f;fontSize=11;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="260" y="240" width="240" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- L1 Внутренние -->
+        <mxCell id="l1_node" value="&lt;b&gt;L1 · Внутренние&lt;/b&gt;&lt;br&gt;процессы и логи" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1c232;fontColor=#000000;strokeColor=#bf9000;fontSize=12;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="600" y="80" width="200" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1_edge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#bf9000;" edge="1" parent="1" source="root_node" target="l1_node">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1_items" value="• отчёты по стройке и протоколы&lt;br&gt;• регламенты и инструкции&lt;br&gt;• системные логи и трассировки&lt;br&gt;• статистика витрины и онлайн-туров&lt;br&gt;• сведения о партнёрах-УК&lt;br&gt;• история работ по объектам" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#f1c232;fontSize=11;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="540" y="160" width="200" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1_risks" value="&lt;b&gt;Риски&lt;/b&gt;&lt;br&gt;• Утечка → &lt;font color=&quot;#cc6600&quot;&gt;&lt;b&gt;ЗНАЧ&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;конкурент. разведка + СМИ&lt;br&gt;• Потеря → &lt;font color=&quot;#cc6600&quot;&gt;&lt;b&gt;ЗНАЧ&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;без логов нет аудита&lt;br&gt;• Искажение → &lt;font color=&quot;#38761d&quot;&gt;&lt;b&gt;НЕЗН&lt;/b&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#f1c232;fontSize=11;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="760" y="160" width="240" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- L2 Конфиденциальные (ПДн) -->
+        <mxCell id="l2_node" value="&lt;b&gt;L2 · Конфиденциальные&lt;/b&gt;&lt;br&gt;ПДн клиентов и собственников" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e69138;fontColor=#ffffff;strokeColor=#b45f06;fontSize=12;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="1100" y="80" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="l2_edge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#b45f06;" edge="1" parent="1" source="root_node" target="l2_node">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="l2_items" value="• ФИО / телефон / e-mail&lt;br&gt;• паспортные данные (онлайн-сделка)&lt;br&gt;• расширенная форма бронирования&lt;br&gt;• история CRM (продажи и ЖКУ)&lt;br&gt;• платежи ЖКУ&lt;br&gt;• биометрия и номера авто&lt;br&gt;• профиль Умного дома" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fce5cd;strokeColor=#e69138;fontSize=11;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="160" width="220" height="140" as="geometry"/>
+        </mxCell>
+        <mxCell id="l2_risks" value="&lt;b&gt;Риски&lt;/b&gt;&lt;br&gt;• Утечка → &lt;font color=&quot;#cc0000&quot;&gt;&lt;b&gt;КРИТ&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;штраф 152-ФЗ до 18 млн ₽,&lt;br&gt;&amp;nbsp;&amp;nbsp;оборотные при рецидиве&lt;br&gt;• Искажение → &lt;font color=&quot;#cc0000&quot;&gt;&lt;b&gt;КРИТ&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;уже зафикс. инцидент с ЛК&lt;br&gt;• Потеря → &lt;font color=&quot;#cc6600&quot;&gt;&lt;b&gt;ЗНАЧ&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;уведомление РКН 24 ч&lt;br&gt;• Потеря актуальности → &lt;font color=&quot;#cc6600&quot;&gt;&lt;b&gt;ЗНАЧ&lt;/b&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fce5cd;strokeColor=#e69138;fontSize=11;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="160" width="260" height="200" as="geometry"/>
+        </mxCell>
+
+        <!-- L3 Секретные -->
+        <mxCell id="l3_node" value="&lt;b&gt;L3 · Секретные&lt;/b&gt;&lt;br&gt;ключи, финансы, замки&quot;Умного дома&quot;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#cc0000;fontColor=#ffffff;strokeColor=#660000;fontSize=12;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="1100" y="900" width="220" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="l3_edge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#660000;" edge="1" parent="1" source="root_node" target="l3_node">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="l3_items" value="• финансовые показатели&lt;br&gt;• API-ключи и платёжные шлюзы&lt;br&gt;• credentials Росреестра / ФНС&lt;br&gt;• ключи шифрования и PKI&lt;br&gt;• коды доступа к замкам квартир&lt;br&gt;• команды управления автоматикой ЖК" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f4cccc;strokeColor=#cc0000;fontSize=11;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="980" width="220" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="l3_risks" value="&lt;b&gt;Риски&lt;/b&gt;&lt;br&gt;• Утечка → &lt;font color=&quot;#cc0000&quot;&gt;&lt;b&gt;КРИТ&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;коды замков → угроза жизни&lt;br&gt;• Потеря → &lt;font color=&quot;#cc0000&quot;&gt;&lt;b&gt;КРИТ&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;ключи шифрования = недоступн.&lt;br&gt;&amp;nbsp;&amp;nbsp;бэкапы&lt;br&gt;• Искажение → &lt;font color=&quot;#cc0000&quot;&gt;&lt;b&gt;КРИТ&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&amp;nbsp;&amp;nbsp;подмена API-ключей и&lt;br&gt;&amp;nbsp;&amp;nbsp;финансовых документов&lt;br&gt;• Потеря актуальности → &lt;font color=&quot;#cc6600&quot;&gt;&lt;b&gt;ЗНАЧ&lt;/b&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f4cccc;strokeColor=#cc0000;fontSize=11;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="980" width="260" height="200" as="geometry"/>
+        </mxCell>
+
+        <!-- Легенда оценки -->
+        <mxCell id="legend_grade" value="&lt;b&gt;Шкала оценки рисков&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#cc0000&quot;&gt;● КРИТ&lt;/font&gt; — устраняем до выхода на аудит&lt;br&gt;&lt;font color=&quot;#cc6600&quot;&gt;● ЗНАЧ&lt;/font&gt; — попадает в план ИБ-улучшений&lt;br&gt;&lt;font color=&quot;#38761d&quot;&gt;● НЕЗН&lt;/font&gt; — только мониторинг и метрики" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f3f3f3;strokeColor=#999999;fontSize=11;align=left;verticalAlign=top;fontStyle=0" vertex="1" parent="1">
+          <mxGeometry x="40" y="1080" width="400" height="100" as="geometry"/>
+        </mxCell>
+
+        <!-- Легенда классов -->
+        <mxCell id="legend_class" value="&lt;b&gt;Классы данных&lt;/b&gt;&lt;br&gt;L0 — публичные (свободный доступ)&lt;br&gt;L1 — внутренние (доступ только сотрудникам)&lt;br&gt;L2 — конфиденциальные / ПДн (152-ФЗ)&lt;br&gt;L3 — секретные (требуют шифрования и аудита)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f3f3f3;strokeColor=#999999;fontSize=11;align=left;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="460" y="1080" width="380" height="100" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

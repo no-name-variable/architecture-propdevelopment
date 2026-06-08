@@ -1,0 +1,204 @@
+# Task 4 — Namespaces, ServiceAccounts и токены сервисов
+# Применять первым: roles/rolebindings ссылаются на эти объекты.
+
+# ============================================================================
+# 1. Namespaces
+# ============================================================================
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dev
+  labels:
+    environment: development
+    project: propdevelopment
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: stage
+  labels:
+    environment: staging
+    project: propdevelopment
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: prod
+  labels:
+    environment: production
+    project: propdevelopment
+    pod-security.kubernetes.io/enforce: restricted
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: smart-access
+  labels:
+    environment: production
+    project: propdevelopment
+    data-classification: confidential
+    pod-security.kubernetes.io/enforce: restricted
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: partner-uk
+  labels:
+    environment: production
+    project: propdevelopment
+    tenant-isolation: enabled
+    pod-security.kubernetes.io/enforce: restricted
+
+# ============================================================================
+# 2. ServiceAccounts: люди и команды
+# ============================================================================
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-app-developer
+  namespace: dev
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-qa-tester
+  namespace: stage
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-prod-operator
+  namespace: prod
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-ir-responder
+  namespace: prod
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-uk-partner
+  namespace: partner-uk
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-smart-access-admin
+  namespace: smart-access
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-security-auditor
+  namespace: default
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-security-officer
+  namespace: default
+
+# ============================================================================
+# 3. ServiceAccounts: рабочие нагрузки подсистемы «Умный доступ»
+# ============================================================================
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-face-recognizer
+  namespace: smart-access
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-anpr-recognizer
+  namespace: smart-access
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-access-decision
+  namespace: smart-access
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-visitor-passes
+  namespace: smart-access
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-access-audit
+  namespace: smart-access
+
+# ============================================================================
+# 4. ServiceAccounts: общая прод-инфраструктура
+# ============================================================================
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-edge-gateway
+  namespace: prod
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-crm-integration
+  namespace: prod
+
+# ============================================================================
+# 5. Долгоживущие токены для интеграций (kubeconfig человека или партнёра)
+#    Для рабочих нагрузок предпочтительнее projected tokens, поэтому здесь
+#    оформляются только те SA, которые используются вне кластера.
+# ============================================================================
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sa-app-developer-token
+  namespace: dev
+  annotations:
+    kubernetes.io/service-account.name: sa-app-developer
+type: kubernetes.io/service-account-token
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sa-security-auditor-token
+  namespace: default
+  annotations:
+    kubernetes.io/service-account.name: sa-security-auditor
+type: kubernetes.io/service-account-token
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sa-uk-partner-token
+  namespace: partner-uk
+  annotations:
+    kubernetes.io/service-account.name: sa-uk-partner
+type: kubernetes.io/service-account-token

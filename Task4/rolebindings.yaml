@@ -1,0 +1,314 @@
+# Task 4 — RoleBinding и ClusterRoleBinding для PropDevelopment.
+# Применять после users.yaml и roles.yaml.
+
+# ============================================================================
+# Команды и люди
+# ============================================================================
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-app-developer
+  namespace: dev
+subjects:
+  - kind: ServiceAccount
+    name: sa-app-developer
+    namespace: dev
+roleRef:
+  kind: Role
+  name: app-developer
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# RO-доступ разработчика к stage: ссылается на одноимённую Role в stage.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-app-developer-stage-ro
+  namespace: stage
+subjects:
+  - kind: ServiceAccount
+    name: sa-app-developer
+    namespace: dev
+roleRef:
+  kind: Role
+  name: app-developer-readonly
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-qa-tester
+  namespace: stage
+subjects:
+  - kind: ServiceAccount
+    name: sa-qa-tester
+    namespace: stage
+roleRef:
+  kind: Role
+  name: qa-tester
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-prod-operator
+  namespace: prod
+subjects:
+  - kind: ServiceAccount
+    name: sa-prod-operator
+    namespace: prod
+roleRef:
+  kind: Role
+  name: prod-operator
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# Тот же дежурный SRE: доступ в smart-access через namespace-локальную Role.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-prod-operator-smart-access
+  namespace: smart-access
+subjects:
+  - kind: ServiceAccount
+    name: sa-prod-operator
+    namespace: prod
+roleRef:
+  kind: Role
+  name: prod-operator
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-ir-responder-prod
+  namespace: prod
+subjects:
+  - kind: ServiceAccount
+    name: sa-ir-responder
+    namespace: prod
+roleRef:
+  kind: Role
+  name: ir-responder
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-ir-responder-smart-access
+  namespace: smart-access
+subjects:
+  - kind: ServiceAccount
+    name: sa-ir-responder
+    namespace: prod
+roleRef:
+  kind: Role
+  name: ir-responder
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-uk-partner
+  namespace: partner-uk
+subjects:
+  - kind: ServiceAccount
+    name: sa-uk-partner
+    namespace: partner-uk
+roleRef:
+  kind: Role
+  name: uk-partner-reader
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-smart-access-admin
+  namespace: smart-access
+subjects:
+  - kind: ServiceAccount
+    name: sa-smart-access-admin
+    namespace: smart-access
+roleRef:
+  kind: Role
+  name: smart-access-admin
+  apiGroup: rbac.authorization.k8s.io
+
+# ============================================================================
+# Кластерные роли
+# ============================================================================
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: crb-cluster-readonly-auditor
+subjects:
+  - kind: ServiceAccount
+    name: sa-security-auditor
+    namespace: default
+roleRef:
+  kind: ClusterRole
+  name: cluster-readonly-auditor
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: crb-cluster-security-officer
+subjects:
+  - kind: ServiceAccount
+    name: sa-security-officer
+    namespace: default
+roleRef:
+  kind: ClusterRole
+  name: cluster-security-officer
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# Дежурному SRE добавлен просмотр узлов и общих ресурсов кластера.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: crb-prod-operator-node-viewer
+subjects:
+  - kind: ServiceAccount
+    name: sa-prod-operator
+    namespace: prod
+roleRef:
+  kind: ClusterRole
+  name: cluster-node-viewer
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# То же — для инцидент-респондера.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: crb-ir-responder-node-viewer
+subjects:
+  - kind: ServiceAccount
+    name: sa-ir-responder
+    namespace: prod
+roleRef:
+  kind: ClusterRole
+  name: cluster-node-viewer
+  apiGroup: rbac.authorization.k8s.io
+
+# ============================================================================
+# Сервисы подсистемы «Умный доступ»
+# ============================================================================
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-face-recognizer
+  namespace: smart-access
+subjects:
+  - kind: ServiceAccount
+    name: sa-face-recognizer
+    namespace: smart-access
+roleRef:
+  kind: Role
+  name: role-face-recognizer
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-anpr-recognizer
+  namespace: smart-access
+subjects:
+  - kind: ServiceAccount
+    name: sa-anpr-recognizer
+    namespace: smart-access
+roleRef:
+  kind: Role
+  name: role-anpr-recognizer
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-access-decision
+  namespace: smart-access
+subjects:
+  - kind: ServiceAccount
+    name: sa-access-decision
+    namespace: smart-access
+roleRef:
+  kind: Role
+  name: role-access-decision
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-visitor-passes
+  namespace: smart-access
+subjects:
+  - kind: ServiceAccount
+    name: sa-visitor-passes
+    namespace: smart-access
+roleRef:
+  kind: Role
+  name: role-visitor-passes
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-access-audit
+  namespace: smart-access
+subjects:
+  - kind: ServiceAccount
+    name: sa-access-audit
+    namespace: smart-access
+roleRef:
+  kind: Role
+  name: role-access-audit
+  apiGroup: rbac.authorization.k8s.io
+
+# ============================================================================
+# Общая прод-инфраструктура
+# ============================================================================
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-edge-gateway
+  namespace: prod
+subjects:
+  - kind: ServiceAccount
+    name: sa-edge-gateway
+    namespace: prod
+roleRef:
+  kind: Role
+  name: role-edge-gateway
+  apiGroup: rbac.authorization.k8s.io
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rb-crm-integration
+  namespace: prod
+subjects:
+  - kind: ServiceAccount
+    name: sa-crm-integration
+    namespace: prod
+roleRef:
+  kind: Role
+  name: role-crm-integration
+  apiGroup: rbac.authorization.k8s.io

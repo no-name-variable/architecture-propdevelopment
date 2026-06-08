@@ -1,0 +1,76 @@
+@startuml propdev_smart_access_containers
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+title PropDevelopment — контейнеры подсистемы «Умного доступа»
+
+Person(owner,    "Собственник",    "Владелец квартиры")
+Person(uk_staff, "Сотрудник УК",   "Оператор УК")
+
+System_Boundary(smart_access, "Подсистема «Умный доступ»") {
+
+  Container(gateway,    "Edge API Gateway", "NGINX + OAuth2 Proxy", "TLS-терминация, mTLS, OAuth 2.0, rate-limiting, tenant routing")
+
+  Container(face_svc,   "face-recognizer",   "Python · FastAPI + ONNX Runtime", "Извлекает биометрические эмбеддинги и сверяет их с шаблонами")
+  Container(anpr_svc,   "anpr-recognizer",   "Python · FastAPI + YOLOv8",       "Распознаёт ГРЗ автомобилей с камер шлагбаума")
+  Container(access_svc, "access-decision",   "Go · gRPC",                       "Принимает решение о разрешении прохода, ходит в CRM и каталоги")
+  Container(visitor_svc,"visitor-passes",    "Node.js · Express",               "Жизненный цикл гостевых пропусков и QR-кодов")
+  Container(audit_svc,  "access-audit",      "Go · gRPC",                       "Собирает события доступа и формирует отчёты")
+  Container(events,     "events-bus",        "Apache Kafka",                    "Шина событий: пройденные/неудачные проходы, изменения настроек")
+
+  ContainerDb(face_db,     "biometric-vault",    "PostgreSQL + pgcrypto", "Шаблоны лиц, шифрование на стороне приложения (AES-256-GCM)")
+  ContainerDb(vehicle_db,  "vehicle-registry",   "PostgreSQL",            "Реестр автомобилей собственников и временные ГРЗ для гостей")
+  ContainerDb(audit_store, "access-log-store",   "OpenSearch",            "Журнал доступов, retention 90 дней")
+
+  Container(secrets, "secrets-keeper", "HashiCorp Vault", "Менеджер ключей и секретов сервисов")
+}
+
+' --- Внешние ---
+System_Ext(intercom,  "Домофон с камерой", "Edge device")
+System_Ext(gate_cam,  "Камера шлагбаума",  "Edge device")
+System_Ext(crm_owner, "client-crm-app / tenant-crm", "ПДн собственников")
+System_Ext(estate,    "client-mart-estate-app",      "Объекты недвижимости")
+System_Ext(owner_app, "Мобильное приложение собственника")
+System_Ext(uk_panel,  "Веб-консоль УК")
+System_Ext(siem,      "SIEM компании")
+
+' --- Acтёры ↔ внешние/edge ---
+Rel(owner,    owner_app,   "Использует ЛК", "HTTPS")
+Rel(uk_staff, uk_panel,    "Настраивает доступы", "HTTPS + SSO")
+
+Rel(intercom, gateway, "POST /face/check", "HTTPS + mTLS")
+Rel(gate_cam, gateway, "POST /plate/check", "HTTPS + mTLS")
+
+' --- Внешние UI/системы через gateway ---
+Rel(owner_app, gateway, "Доступы и пропуска", "REST + OAuth 2.0")
+Rel(uk_panel,  gateway, "Admin API",          "REST + OAuth 2.0")
+Rel(gateway,   crm_owner, "Сверка владельца ПДн", "REST + OAuth 2.0")
+Rel(gateway,   estate,    "Привязка к квартире",  "REST + OAuth 2.0")
+
+' --- Gateway → внутренние сервисы ---
+Rel(gateway, face_svc,    "gRPC")
+Rel(gateway, anpr_svc,    "gRPC")
+Rel(gateway, access_svc,  "gRPC")
+Rel(gateway, visitor_svc, "REST")
+
+' --- Внутренние взаимодействия ---
+Rel(face_svc,   face_db,     "Чтение/запись биометрических шаблонов", "TCP 5432, TLS")
+Rel(face_svc,   access_svc,  "Передаёт ID кандидата на решение",       "gRPC")
+Rel(anpr_svc,   vehicle_db,  "Проверка по реестру ГРЗ",                "TCP 5432, TLS")
+Rel(anpr_svc,   access_svc,  "Передаёт результат распознавания",       "gRPC")
+
+Rel(access_svc, crm_owner,   "Кто этот человек?",                       "REST + OAuth 2.0")
+Rel(access_svc, events,      "Публикация события прохода",              "Kafka topic: access.events")
+Rel(events,     visitor_svc, "Подписка: гостевые сценарии",             "Kafka")
+Rel(events,     audit_svc,   "Подписка: события для аудита",            "Kafka")
+
+Rel(audit_svc,  audit_store, "Запись журналов доступа", "HTTPS")
+Rel(audit_svc,  siem,        "Экспорт событий ИБ",       "Syslog / HTTPS")
+
+' --- Vault ---
+Rel(face_svc,   secrets, "Получает ключи шифрования шаблонов", "HTTPS")
+Rel(anpr_svc,   secrets, "Получает секреты подключения",        "HTTPS")
+Rel(access_svc, secrets, "Получает токены OAuth",                "HTTPS")
+Rel(audit_svc,  secrets, "Получает реквизиты SIEM-канала",      "HTTPS")
+
+@enduml

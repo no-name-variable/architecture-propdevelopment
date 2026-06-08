@@ -1,0 +1,385 @@
+# Task 4 — Role и ClusterRole для PropDevelopment.
+# Применять после users.yaml.
+
+# ============================================================================
+# Роли для команд и людей
+# ============================================================================
+---
+# Разработчик: полный жизненный цикл сборок в среде разработки.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: app-developer
+  namespace: dev
+rules:
+  - apiGroups: [""]
+    resources:
+      - pods
+      - pods/log
+      - services
+      - configmaps
+      - secrets
+      - persistentvolumeclaims
+    verbs: ["get", "list", "watch", "create", "update", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets"]
+    verbs: ["get", "list", "watch", "create", "update", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch", "create", "update", "delete"]
+
+---
+# Read-only мост из dev в stage: используется и в dev, и в stage namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: app-developer-readonly
+  namespace: dev
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "configmaps"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+
+---
+# Та же роль, продублирована в stage, чтобы привязка работала без cluster-scope.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: app-developer-readonly
+  namespace: stage
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "configmaps"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+
+---
+# QA-инженер: разворачивает / удаляет тестовые сборки в stage.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: qa-tester
+  namespace: stage
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "configmaps"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+
+---
+# Дежурный SRE в prod: чтение + рестарт через update deployments.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: prod-operator
+  namespace: prod
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "configmaps", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "update"]
+
+---
+# Тот же дежурный SRE в smart-access (RO + restart). Доступа к секретам нет.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: prod-operator
+  namespace: smart-access
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "configmaps", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "update"]
+
+---
+# IR-respondent: чтение + удаление пода + exec для расследования.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ir-responder
+  namespace: prod
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "configmaps", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["delete"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "update"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ir-responder
+  namespace: smart-access
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "configmaps", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["delete"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "update"]
+
+---
+# Партнёр УК: read-only к своим объектам в выделенном namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: uk-partner-reader
+  namespace: partner-uk
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "endpoints"]
+    verbs: ["get", "list", "watch"]
+
+---
+# Владелец «Умного доступа»: управляет конфигурациями и обновлениями подсистемы.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: smart-access-admin
+  namespace: smart-access
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "configmaps", "secrets", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "update"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "update"]
+
+# ============================================================================
+# Кластерные роли (горизонтальные функции)
+# ============================================================================
+---
+# Аудитор и внешний ИБ-аудит: read-only во всём кластере.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cluster-readonly-auditor
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "serviceaccounts", "namespaces", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies", "ingresses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["policy"]
+    resources: ["podsecuritypolicies"]
+    verbs: ["get", "list", "watch"]
+
+---
+# ИБ-инженер: управление NetworkPolicy и RBAC, без доступа к секретам и данным подов.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cluster-security-officer
+rules:
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "watch", "create", "update", "delete"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["roles", "rolebindings"]
+    verbs: ["get", "list", "watch", "create", "update", "delete"]
+  - apiGroups: ["policy"]
+    resources: ["podsecuritypolicies"]
+    verbs: ["get", "list", "watch", "create", "update"]
+  - apiGroups: [""]
+    resources: ["namespaces", "serviceaccounts"]
+    verbs: ["get", "list", "watch"]
+
+---
+# Просмотр узлов и общих ресурсов кластера — для дежурного SRE и IR.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cluster-node-viewer
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "namespaces", "persistentvolumes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list", "watch"]
+
+# ============================================================================
+# Сервисные роли (минимальные привилегии для workloads из Task 3)
+# ============================================================================
+---
+# face-recognizer: только чтение собственного секрета и конфигурации.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: role-face-recognizer
+  namespace: smart-access
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - face-recognizer-vault-token
+      - face-recognizer-tls
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames:
+      - face-recognizer-config
+    verbs: ["get", "watch"]
+
+---
+# anpr-recognizer: аналогично, только свой контур секретов.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: role-anpr-recognizer
+  namespace: smart-access
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - anpr-recognizer-vault-token
+      - anpr-recognizer-tls
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames:
+      - anpr-recognizer-config
+    verbs: ["get", "watch"]
+
+---
+# access-decision: читает доступы и публикует события в Kafka, секрет — один.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: role-access-decision
+  namespace: smart-access
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - access-decision-kafka
+      - access-decision-vault-token
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames:
+      - access-decision-config
+    verbs: ["get", "watch"]
+
+---
+# access-audit: подписан на Kafka events и пишет в SIEM.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: role-access-audit
+  namespace: smart-access
+rules:
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames:
+      - access-audit-config
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - access-audit-kafka
+      - siem-export-credentials
+    verbs: ["get"]
+
+---
+# visitor-passes: жизненный цикл гостевых пропусков.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: role-visitor-passes
+  namespace: smart-access
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - visitor-passes-vault-token
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames:
+      - visitor-passes-config
+    verbs: ["get", "watch"]
+
+---
+# Edge API Gateway: читает TLS-сертификаты и OAuth-секреты в prod.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: role-edge-gateway
+  namespace: prod
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - edge-gateway-tls
+      - edge-gateway-oauth
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames:
+      - edge-gateway-config
+    verbs: ["get", "watch"]
+  - apiGroups: [""]
+    resources: ["services", "endpoints"]
+    verbs: ["get", "list", "watch"]
+
+---
+# Коннектор к CRM PropDevelopment.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: role-crm-integration
+  namespace: prod
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - crm-integration-credentials
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames:
+      - crm-integration-config
+    verbs: ["get", "watch"]
