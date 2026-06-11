@@ -1,302 +1,159 @@
 # Task 5 — NetworkPolicy для PropDevelopment.
-# Стратегия: default deny на каждый namespace + явные allow-правила.
-# Лейблы подов соответствуют названиям контейнеров из Task 3:
-#   prod          : front-end, back-end-api, admin-front, admin-back,
-#                   edge-gateway, postgresql, redis, rabbitmq,
-#                   crm-integration, siem-collector
-#   smart-access  : face-recognizer, anpr-recognizer, access-decision,
-#                   visitor-passes, access-audit, events-bus,
-#                   biometric-vault, vehicle-registry, hardware-controller,
-#                   intercom-controller, gate-controller
+# Стратегия: default-deny + tier-based allow.
 
-# ============================================================================
-#  0. Default deny — основа модели
-# ============================================================================
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: npol-default-deny-all
+  name: npol-default-deny
   namespace: prod
 spec:
   podSelector: {}
-  policyTypes:
-    - Ingress
-    - Egress
+  policyTypes: [Ingress, Egress]
 
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: npol-default-deny-all
+  name: npol-default-deny
   namespace: smart-access
 spec:
   podSelector: {}
-  policyTypes:
-    - Ingress
-    - Egress
+  policyTypes: [Ingress, Egress]
 
-# ============================================================================
-#  1. NS = prod: пользовательская и админская плоскости
-# ============================================================================
-
-# 1.1. front-end ────────────────────────────────────────────────────────────
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: npol-front-end
+  name: npol-allow-dns
   namespace: prod
 spec:
-  podSelector:
-    matchLabels:
-      app: front-end
-      tier: frontend
-  policyTypes: [Ingress, Egress]
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: ingress-nginx
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: ingress-nginx
-      ports:
-        - protocol: TCP
-          port: 80
-        - protocol: TCP
-          port: 443
+  podSelector: {}
+  policyTypes: [Egress]
   egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app: back-end-api
-              tier: backend
-      ports:
-        - protocol: TCP
-          port: 8080
     - to:
         - namespaceSelector: {}
           podSelector:
             matchLabels:
               k8s-app: kube-dns
       ports:
-        - protocol: UDP
-          port: 53
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
 
-# 1.2. back-end-api ─────────────────────────────────────────────────────────
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: npol-back-end-api
-  namespace: prod
+  name: npol-allow-dns
+  namespace: smart-access
 spec:
-  podSelector:
-    matchLabels:
-      app: back-end-api
-      tier: backend
-  policyTypes: [Ingress, Egress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: front-end
-              tier: frontend
-        - podSelector:
-            matchLabels:
-              app: edge-gateway
-        - podSelector:
-            matchLabels:
-              app: admin-back
-              tier: backend
-      ports:
-        - protocol: TCP
-          port: 8080
+  podSelector: {}
+  policyTypes: [Egress]
   egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app: postgresql
-              tier: database
-      ports:
-        - protocol: TCP
-          port: 5432
-    - to:
-        - podSelector:
-            matchLabels:
-              app: redis
-              tier: cache
-      ports:
-        - protocol: TCP
-          port: 6379
-    - to:
-        - podSelector:
-            matchLabels:
-              app: rabbitmq
-              tier: messaging
-      ports:
-        - protocol: TCP
-          port: 5672
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: smart-access
-          podSelector:
-            matchLabels:
-              app: access-decision
-      ports:
-        - protocol: TCP
-          port: 8080
     - to:
         - namespaceSelector: {}
           podSelector:
             matchLabels:
               k8s-app: kube-dns
       ports:
-        - protocol: UDP
-          port: 53
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-            except:
-              - 10.0.0.0/8
-              - 172.16.0.0/12
-              - 192.168.0.0/16
-      ports:
-        - protocol: TCP
-          port: 443
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
 
-# 1.3. admin-front ──────────────────────────────────────────────────────────
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: npol-admin-front
+  name: npol-frontend
   namespace: prod
 spec:
-  podSelector:
-    matchLabels:
-      app: admin-front
-      tier: frontend
+  podSelector: { matchLabels: { tier: frontend } }
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
-        - ipBlock:
-            cidr: 10.0.0.0/8
-        - ipBlock:
-            cidr: 192.168.0.0/16
         - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: ingress-nginx
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: ingress-nginx
+            matchLabels: { kubernetes.io/metadata.name: ingress-nginx }
       ports:
-        - protocol: TCP
-          port: 80
-        - protocol: TCP
-          port: 443
+        - { protocol: TCP, port: 80 }
+        - { protocol: TCP, port: 443 }
   egress:
     - to:
-        - podSelector:
-            matchLabels:
-              app: admin-back
-              tier: backend
+        - podSelector: { matchLabels: { tier: backend } }
       ports:
-        - protocol: TCP
-          port: 8080
-    - to:
-        - namespaceSelector: {}
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
+        - { protocol: TCP, port: 8080 }
 
-# 1.4. admin-back ───────────────────────────────────────────────────────────
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: npol-admin-back
+  name: npol-backend
   namespace: prod
 spec:
-  podSelector:
-    matchLabels:
-      app: admin-back
-      tier: backend
+  podSelector: { matchLabels: { tier: backend } }
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
-        - podSelector:
-            matchLabels:
-              app: admin-front
-              tier: frontend
+        - podSelector: { matchLabels: { tier: frontend } }
+        - podSelector: { matchLabels: { tier: edge } }
       ports:
-        - protocol: TCP
-          port: 8080
+        - { protocol: TCP, port: 8080 }
+  egress:
+    - to:
+        - podSelector: { matchLabels: { tier: database } }
+      ports: [ { protocol: TCP, port: 5432 } ]
+    - to:
+        - podSelector: { matchLabels: { tier: cache } }
+      ports: [ { protocol: TCP, port: 6379 } ]
+    - to:
+        - podSelector: { matchLabels: { tier: messaging } }
+      ports: [ { protocol: TCP, port: 5672 } ]
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: smart-access }
+          podSelector: { matchLabels: { app: access-decision } }
+      ports: [ { protocol: TCP, port: 8080 } ]
+    - to:
+        - podSelector: { matchLabels: { app: siem-collector } }
+      ports:
+        - { protocol: TCP, port: 514 }
+        - { protocol: TCP, port: 443 }
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: npol-data-tier
+  namespace: prod
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: tier, operator: In, values: [database, cache, messaging] }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { tier: backend } }
+        - podSelector:
+            matchExpressions:
+              - { key: tier, operator: In, values: [database, cache, messaging] }
   egress:
     - to:
         - podSelector:
-            matchLabels:
-              app: back-end-api
-              tier: backend
-      ports:
-        - protocol: TCP
-          port: 8080
-    - to:
-        - podSelector:
-            matchLabels:
-              app: postgresql
-              tier: database
-      ports:
-        - protocol: TCP
-          port: 5432
-    - to:
-        - podSelector:
-            matchLabels:
-              app: redis
-              tier: cache
-      ports:
-        - protocol: TCP
-          port: 6379
-    - to:
-        - podSelector:
-            matchLabels:
-              app: rabbitmq
-              tier: messaging
-      ports:
-        - protocol: TCP
-          port: 5672
-    - to:
-        - podSelector:
-            matchLabels:
-              app: siem-collector
-              tier: monitoring
-      ports:
-        - protocol: TCP
-          port: 514
-        - protocol: TCP
-          port: 443
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: smart-access
-      ports:
-        - protocol: TCP
-          port: 8080
-    - to:
-        - namespaceSelector: {}
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
+            matchExpressions:
+              - { key: tier, operator: In, values: [database, cache, messaging] }
 
-# 1.5. edge-gateway ─────────────────────────────────────────────────────────
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: npol-admin-from-office-only
+  namespace: prod
+spec:
+  podSelector: { matchLabels: { role: admin } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock: { cidr: 10.0.0.0/8 }
+        - ipBlock: { cidr: 192.168.0.0/16 }
+
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -304,424 +161,59 @@ metadata:
   name: npol-edge-gateway
   namespace: prod
 spec:
-  podSelector:
-    matchLabels:
-      app: edge-gateway
+  podSelector: { matchLabels: { tier: edge } }
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
         - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: ingress-nginx
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: ingress-nginx
-      ports:
-        - protocol: TCP
-          port: 443
+            matchLabels: { kubernetes.io/metadata.name: ingress-nginx }
+      ports: [ { protocol: TCP, port: 443 } ]
   egress:
     - to:
-        - podSelector:
-            matchLabels:
-              app: back-end-api
-              tier: backend
-      ports:
-        - protocol: TCP
-          port: 8080
+        - podSelector: { matchLabels: { tier: backend } }
+      ports: [ { protocol: TCP, port: 8080 } ]
     - to:
         - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: smart-access
-          podSelector:
-            matchExpressions:
-              - key: app
-                operator: In
-                values: [face-recognizer, anpr-recognizer, access-decision, visitor-passes]
-      ports:
-        - protocol: TCP
-          port: 8080
-    - to:
-        - namespaceSelector: {}
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
-
-# 1.6. БД и инфраструктура prod ─────────────────────────────────────────────
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: npol-postgresql
-  namespace: prod
-spec:
-  podSelector:
-    matchLabels:
-      app: postgresql
-      tier: database
-  policyTypes: [Ingress, Egress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              tier: backend
-      ports:
-        - protocol: TCP
-          port: 5432
-  egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app: postgresql
-              tier: database
-      ports:
-        - protocol: TCP
-          port: 5432
+            matchLabels: { kubernetes.io/metadata.name: smart-access }
+          podSelector: { matchLabels: { tier: smart-svc } }
+      ports: [ { protocol: TCP, port: 8080 } ]
 
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: npol-siem-collector
-  namespace: prod
-spec:
-  podSelector:
-    matchLabels:
-      app: siem-collector
-      tier: monitoring
-  policyTypes: [Ingress, Egress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              tier: backend
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: smart-access
-          podSelector:
-            matchLabels:
-              app: access-audit
-      ports:
-        - protocol: TCP
-          port: 514
-        - protocol: TCP
-          port: 443
-  egress:
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-            except:
-              - 10.0.0.0/8
-              - 172.16.0.0/12
-              - 192.168.0.0/16
-      ports:
-        - protocol: TCP
-          port: 443
-
-# ============================================================================
-#  2. NS = smart-access: подсистема «Умного доступа»
-# ============================================================================
-
-# 2.1. face-recognizer ──────────────────────────────────────────────────────
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: npol-face-recognizer
+  name: npol-smart-services
   namespace: smart-access
 spec:
-  podSelector:
-    matchLabels:
-      app: face-recognizer
+  podSelector: { matchLabels: { tier: smart-svc } }
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
         - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: prod
-          podSelector:
-            matchLabels:
-              app: edge-gateway
-        - podSelector:
-            matchLabels:
-              app: intercom-controller
-      ports:
-        - protocol: TCP
-          port: 8080
+            matchLabels: { kubernetes.io/metadata.name: prod }
+          podSelector: { matchLabels: { tier: edge } }
+        - podSelector: { matchLabels: { tier: hw-controller } }
+        - podSelector: { matchLabels: { tier: smart-svc } }
+        - podSelector: { matchLabels: { tier: smart-bus } }
+      ports: [ { protocol: TCP, port: 8080 } ]
   egress:
     - to:
-        - podSelector:
-            matchLabels:
-              app: biometric-vault
-              tier: database
-      ports:
-        - protocol: TCP
-          port: 5432
+        - podSelector: { matchLabels: { tier: smart-bus } }
+      ports: [ { protocol: TCP, port: 9092 } ]
     - to:
-        - podSelector:
-            matchLabels:
-              app: access-decision
-      ports:
-        - protocol: TCP
-          port: 8080
+        - podSelector: { matchLabels: { tier: smart-svc } }
+      ports: [ { protocol: TCP, port: 8080 } ]
     - to:
-        - namespaceSelector: {}
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
-
-# 2.2. anpr-recognizer ──────────────────────────────────────────────────────
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: npol-anpr-recognizer
-  namespace: smart-access
-spec:
-  podSelector:
-    matchLabels:
-      app: anpr-recognizer
-  policyTypes: [Ingress, Egress]
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: prod
-          podSelector:
-            matchLabels:
-              app: edge-gateway
-        - podSelector:
-            matchLabels:
-              app: gate-controller
-      ports:
-        - protocol: TCP
-          port: 8080
-  egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app: vehicle-registry
-              tier: database
-      ports:
-        - protocol: TCP
-          port: 5432
-    - to:
-        - podSelector:
-            matchLabels:
-              app: access-decision
-      ports:
-        - protocol: TCP
-          port: 8080
-    - to:
-        - namespaceSelector: {}
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
-
-# 2.3. access-decision ──────────────────────────────────────────────────────
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: npol-access-decision
-  namespace: smart-access
-spec:
-  podSelector:
-    matchLabels:
-      app: access-decision
-  policyTypes: [Ingress, Egress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: face-recognizer
-        - podSelector:
-            matchLabels:
-              app: anpr-recognizer
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: prod
-          podSelector:
-            matchExpressions:
-              - key: app
-                operator: In
-                values: [back-end-api, edge-gateway]
-      ports:
-        - protocol: TCP
-          port: 8080
-  egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app: events-bus
-      ports:
-        - protocol: TCP
-          port: 9092
-    - to:
-        - podSelector:
-            matchLabels:
-              tier: hardware-controller
-      ports:
-        - protocol: TCP
-          port: 8080
+        - podSelector: { matchLabels: { app: opensearch } }
+      ports: [ { protocol: TCP, port: 9200 } ]
     - to:
         - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: prod
-          podSelector:
-            matchLabels:
-              app: crm-integration
+            matchLabels: { kubernetes.io/metadata.name: prod }
+          podSelector: { matchLabels: { app: siem-collector } }
       ports:
-        - protocol: TCP
-          port: 8080
-    - to:
-        - namespaceSelector: {}
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
+        - { protocol: TCP, port: 514 }
+        - { protocol: TCP, port: 443 }
 
-# 2.4. visitor-passes ──────────────────────────────────────────────────────
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: npol-visitor-passes
-  namespace: smart-access
-spec:
-  podSelector:
-    matchLabels:
-      app: visitor-passes
-  policyTypes: [Ingress, Egress]
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: prod
-          podSelector:
-            matchLabels:
-              app: edge-gateway
-      ports:
-        - protocol: TCP
-          port: 8080
-  egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app: events-bus
-      ports:
-        - protocol: TCP
-          port: 9092
-    - to:
-        - namespaceSelector: {}
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
-
-# 2.5. access-audit ─────────────────────────────────────────────────────────
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: npol-access-audit
-  namespace: smart-access
-spec:
-  podSelector:
-    matchLabels:
-      app: access-audit
-  policyTypes: [Ingress, Egress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app: events-bus
-      ports:
-        - protocol: TCP
-          port: 8080
-  egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app: opensearch
-              tier: logging
-      ports:
-        - protocol: TCP
-          port: 9200
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: prod
-          podSelector:
-            matchLabels:
-              app: siem-collector
-              tier: monitoring
-      ports:
-        - protocol: TCP
-          port: 514
-        - protocol: TCP
-          port: 443
-    - to:
-        - namespaceSelector: {}
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
-
-# 2.6. events-bus ───────────────────────────────────────────────────────────
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: npol-events-bus
-  namespace: smart-access
-spec:
-  podSelector:
-    matchLabels:
-      app: events-bus
-  policyTypes: [Ingress, Egress]
-  ingress:
-    - from:
-        - podSelector:
-            matchExpressions:
-              - key: app
-                operator: In
-                values: [face-recognizer, anpr-recognizer, access-decision, visitor-passes, access-audit]
-      ports:
-        - protocol: TCP
-          port: 9092
-  egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app: events-bus
-      ports:
-        - protocol: TCP
-          port: 9092
-    - to:
-        - namespaceSelector: {}
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-      ports:
-        - protocol: UDP
-          port: 53
-
-# 2.7. biometric-vault — egress полностью запрещён ──────────────────────────
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -729,22 +221,14 @@ metadata:
   name: npol-biometric-vault
   namespace: smart-access
 spec:
-  podSelector:
-    matchLabels:
-      app: biometric-vault
-      tier: database
+  podSelector: { matchLabels: { app: biometric-vault } }
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
-        - podSelector:
-            matchLabels:
-              app: face-recognizer
-      ports:
-        - protocol: TCP
-          port: 5432
+        - podSelector: { matchLabels: { app: face-recognizer } }
+      ports: [ { protocol: TCP, port: 5432 } ]
   egress: []
 
-# 2.8. vehicle-registry — egress полностью запрещён ─────────────────────────
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -752,17 +236,10 @@ metadata:
   name: npol-vehicle-registry
   namespace: smart-access
 spec:
-  podSelector:
-    matchLabels:
-      app: vehicle-registry
-      tier: database
+  podSelector: { matchLabels: { app: vehicle-registry } }
   policyTypes: [Ingress, Egress]
   ingress:
     - from:
-        - podSelector:
-            matchLabels:
-              app: anpr-recognizer
-      ports:
-        - protocol: TCP
-          port: 5432
+        - podSelector: { matchLabels: { app: anpr-recognizer } }
+      ports: [ { protocol: TCP, port: 5432 } ]
   egress: []

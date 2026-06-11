@@ -4,30 +4,32 @@
 LAYOUT_WITH_LEGEND()
 title PropDevelopment — контейнеры подсистемы «Умного доступа»
 
+AddElementTag("new", $bgColor="#F57C00", $fontColor="#FFFFFF", $borderColor="#BF360C", $legendText="Новый компонент (создаётся в рамках проекта)")
+
 Person(owner,    "Собственник",    "Владелец квартиры")
 Person(uk_staff, "Сотрудник УК",   "Оператор УК")
 
 System_Boundary(smart_access, "Подсистема «Умный доступ»") {
 
-  Container(gateway,    "Edge API Gateway", "NGINX + OAuth2 Proxy", "TLS-терминация, mTLS, OAuth 2.0, rate-limiting, tenant routing")
+  Container(gateway,    "Edge API Gateway", "NGINX + OAuth2 Proxy", "TLS-терминация, mTLS, OAuth 2.0, rate-limiting, tenant routing", $tags="new")
 
-  Container(face_svc,   "face-recognizer",   "Python · FastAPI + ONNX Runtime", "Извлекает биометрические эмбеддинги и сверяет их с шаблонами")
-  Container(anpr_svc,   "anpr-recognizer",   "Python · FastAPI + YOLOv8",       "Распознаёт ГРЗ автомобилей с камер шлагбаума")
-  Container(access_svc, "access-decision",   "Go · gRPC",                       "Принимает решение о разрешении прохода, ходит в CRM и каталоги")
-  Container(visitor_svc,"visitor-passes",    "Node.js · Express",               "Жизненный цикл гостевых пропусков и QR-кодов")
-  Container(audit_svc,  "access-audit",      "Go · gRPC",                       "Собирает события доступа и формирует отчёты")
-  Container(events,     "events-bus",        "Apache Kafka",                    "Шина событий: пройденные/неудачные проходы, изменения настроек")
+  Container(face_svc,   "face-recognizer",   "Python · FastAPI + ONNX Runtime", "Извлекает биометрические эмбеддинги и сверяет их с шаблонами", $tags="new")
+  Container(anpr_svc,   "anpr-recognizer",   "Python · FastAPI + YOLOv8",       "Распознаёт ГРЗ автомобилей с камер шлагбаума",                $tags="new")
+  Container(access_svc, "access-decision",   "Go · gRPC",                       "Принимает решение о разрешении прохода, ходит в CRM и каталоги", $tags="new")
+  Container(visitor_svc,"visitor-passes",    "Node.js · Express",               "Жизненный цикл гостевых пропусков и QR-кодов",                 $tags="new")
+  Container(audit_svc,  "access-audit",      "Go · gRPC",                       "Собирает события доступа и формирует отчёты",                  $tags="new")
+  Container(events,     "events-bus",        "Apache Kafka",                    "Шина событий: пройденные/неудачные проходы, изменения настроек", $tags="new")
 
-  ContainerDb(face_db,     "biometric-vault",    "PostgreSQL + pgcrypto", "Шаблоны лиц, шифрование на стороне приложения (AES-256-GCM)")
-  ContainerDb(vehicle_db,  "vehicle-registry",   "PostgreSQL",            "Реестр автомобилей собственников и временные ГРЗ для гостей")
-  ContainerDb(audit_store, "access-log-store",   "OpenSearch",            "Журнал доступов, retention 90 дней")
+  ContainerDb(face_db,     "biometric-vault",    "PostgreSQL + pgcrypto", "Шаблоны лиц, шифрование на стороне приложения (AES-256-GCM)", $tags="new")
+  ContainerDb(vehicle_db,  "vehicle-registry",   "PostgreSQL",            "Реестр автомобилей собственников и временные ГРЗ для гостей",  $tags="new")
+  ContainerDb(audit_store, "access-log-store",   "OpenSearch",            "Журнал доступов, retention 90 дней",                           $tags="new")
 
-  Container(secrets, "secrets-keeper", "HashiCorp Vault", "Менеджер ключей и секретов сервисов")
+  Container(secrets, "secrets-keeper", "HashiCorp Vault", "Менеджер ключей и секретов сервисов", $tags="new")
 }
 
 ' --- Внешние ---
-System_Ext(intercom,  "Домофон с камерой", "Edge device")
-System_Ext(gate_cam,  "Камера шлагбаума",  "Edge device")
+System_Ext(intercom,  "Домофон с камерой", "Edge device", $tags="new")
+System_Ext(gate_cam,  "Камера шлагбаума",  "Edge device", $tags="new")
 System_Ext(crm_owner, "client-crm-app / tenant-crm", "ПДн собственников")
 System_Ext(estate,    "client-mart-estate-app",      "Объекты недвижимости")
 System_Ext(owner_app, "Мобильное приложение собственника")
@@ -73,4 +75,5 @@ Rel(anpr_svc,   secrets, "Получает секреты подключения
 Rel(access_svc, secrets, "Получает токены OAuth",                "HTTPS")
 Rel(audit_svc,  secrets, "Получает реквизиты SIEM-канала",      "HTTPS")
 
+SHOW_LEGEND()
 @enduml
